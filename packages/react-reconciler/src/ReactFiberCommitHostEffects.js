@@ -715,9 +715,10 @@ export function commitHostPortalContainerChildren(
         replaceContainerChildren,
         containerInfo,
         pendingChildren,
+        portal,
       );
     } else {
-      replaceContainerChildren(containerInfo, pendingChildren);
+      replaceContainerChildren(containerInfo, pendingChildren, portal);
     }
   } catch (error) {
     captureCommitPhaseError(finishedWork, finishedWork.return, error);

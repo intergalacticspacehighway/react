@@ -38,7 +38,11 @@ import {
   getNodeFromInternalInstanceHandle,
   isChildPublicInstance,
 } from './ReactNativePublicCompat';
-import {getPublicInstanceFromInternalInstanceHandle} from './ReactFiberConfigFabric';
+import {
+  getPublicInstanceFromInternalInstanceHandle,
+  type PublicInstance,
+  type Container,
+} from './ReactFiberConfigFabric';
 
 // Module provided by RN:
 import {
@@ -189,12 +193,24 @@ function stopSurface(containerTag: number) {
   }
 }
 
+const portalContainerCache: WeakMap<PublicInstance, Container> = new WeakMap();
+
 function createPortal(
   children: ReactNodeList,
-  containerTag: number,
+  target: ?PublicInstance,
   key: ?string = null,
 ): ReactPortal {
-  return createPortalImpl(children, containerTag, null, key);
+  let portalContainer = portalContainerCache.get(target);
+  if (!portalContainer) {
+    const tag = findNodeHandle(target);
+    portalContainer = {
+      containerTag: tag,
+      publicInstance: null,
+      _isPortal: true,
+    };
+    portalContainerCache.set(target, portalContainer);
+  }
+  return createPortalImpl(children, portalContainer, null, key);
 }
 
 function getPublicInstanceFromRootTag(

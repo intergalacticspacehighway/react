@@ -51,6 +51,7 @@ const {
   appendChild: appendChildNode,
   appendChildToSet: appendChildNodeToSet,
   completeRoot,
+  updatePortalChildren,
   registerEventHandler,
   unstable_DefaultEventPriority: FabricDefaultPriority,
   unstable_DiscreteEventPriority: FabricDiscretePriority,
@@ -126,6 +127,8 @@ type PublicInstanceWithFragmentHandles = PublicInstance & {
 export type Container = {
   containerTag: number,
   publicInstance: PublicRootInstance | null,
+  _isPortal?: boolean,
+  surfaceId?: number,
 };
 export type ChildSet = Object | Array<Node>;
 export type HostContext = $ReadOnly<{
@@ -201,7 +204,9 @@ export function createInstance(
   const node = createNode(
     tag, // reactTag
     viewConfig.uiViewClassName, // viewName
-    rootContainerInstance.containerTag, // rootTag
+    rootContainerInstance._isPortal
+      ? rootContainerInstance.surfaceId
+      : rootContainerInstance.containerTag, // rootTag
     updatePayload, // props
     internalInstanceHandle, // internalInstanceHandle
   );
@@ -237,7 +242,9 @@ export function createTextInstance(
   const node = createNode(
     tag, // reactTag
     'RCTRawText', // viewName
-    rootContainerInstance.containerTag, // rootTag
+    rootContainerInstance._isPortal
+      ? rootContainerInstance.surfaceId
+      : rootContainerInstance.containerTag, // rootTag
     {text: text}, // props
     internalInstanceHandle, // instance handle
   );
@@ -556,8 +563,20 @@ export function finalizeContainerChildren(
 export function replaceContainerChildren(
   container: Container,
   newChildren: ChildSet,
+  portalStateNode?: {
+    containerInfo: Container,
+    pendingChildren: ChildSet,
+    _committedChildren?: ChildSet | null,
+    ...
+  },
 ): void {
-  completeRoot(container.containerTag, newChildren);
+  if (container._isPortal && portalStateNode) {
+    const oldChildren = portalStateNode._committedChildren || null;
+    updatePortalChildren(container.containerTag, oldChildren, newChildren);
+    portalStateNode._committedChildren = newChildren;
+  } else {
+    completeRoot(container.containerTag, newChildren);
+  }
 }
 
 export {getClosestInstanceFromNode as getInstanceFromNode};

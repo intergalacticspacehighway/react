@@ -3625,7 +3625,11 @@ function updatePortalComponent(
   workInProgress: Fiber,
   renderLanes: Lanes,
 ) {
-  pushHostContainer(workInProgress, workInProgress.stateNode.containerInfo);
+  const containerInfo = workInProgress.stateNode.containerInfo;
+  if (containerInfo._isPortal) {
+    containerInfo.surfaceId = getRootHostContainer().containerTag;
+  }
+  pushHostContainer(workInProgress, containerInfo);
   const nextChildren = workInProgress.pendingProps;
   if (current === null) {
     // Portals are special because we don't append the children during mount
@@ -3919,9 +3923,14 @@ function attemptEarlyBailoutIfNoScheduledUpdate(
       }
       break;
     }
-    case HostPortal:
-      pushHostContainer(workInProgress, workInProgress.stateNode.containerInfo);
+    case HostPortal: {
+      const containerInfo = workInProgress.stateNode.containerInfo;
+      if (containerInfo._isPortal) {
+        containerInfo.surfaceId = getRootHostContainer().containerTag;
+      }
+      pushHostContainer(workInProgress, containerInfo);
       break;
+    }
     case ContextProvider: {
       const newValue = workInProgress.memoizedProps.value;
       const context: ReactContext<any> = workInProgress.type;
